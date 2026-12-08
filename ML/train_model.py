@@ -24,35 +24,29 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.neighbors import KNeighborsClassifier
 
 
-# --------------------------------------------------
+# ==================================================
 # PATHS
-# --------------------------------------------------
+# ==================================================
 
 BASE_DIR = Path(__file__).resolve().parent
-DATA_PATH = BASE_DIR / "data" / "disease_dataset_1000.csv"
+
+DATA_DIR = BASE_DIR / "data"
+
+# Always train using the manually uploaded dataset.
+DATA_PATH = DATA_DIR / "active_dataset.csv"
+
 MODEL_DIR = BASE_DIR / "models"
 
 MODEL_DIR.mkdir(parents=True, exist_ok=True)
 
 
-# --------------------------------------------------
-# LOAD AND VALIDATE DATASET
-# --------------------------------------------------
+# ==================================================
+# FEATURES
+# ==================================================
 
-if not DATA_PATH.exists():
-    raise FileNotFoundError(
-        f"Dataset not found: {DATA_PATH}\n"
-        "Place disease_dataset_1000.csv in the ML/data folder."
-    )
+TARGET = "disease"
 
-df = pd.read_csv(DATA_PATH)
-
-target = "disease"
-
-# Exclude severity and humidity_level for the first
-# prototype because they are not currently part of
-# the planned patient symptom-checker inputs.
-features = [
+FEATURES = [
     "fever",
     "cough",
     "rash",
@@ -68,53 +62,7 @@ features = [
     "travel_history",
 ]
 
-required_columns = features + [target]
-missing_columns = [
-    col for col in required_columns if col not in df.columns
-]
-
-if missing_columns:
-    raise ValueError(
-        f"Dataset is missing columns: {missing_columns}"
-    )
-
-df = df[required_columns].copy()
-
-if df.empty:
-    raise ValueError("The dataset contains no records.")
-
-if df[target].isna().any():
-    raise ValueError("The disease target contains missing values.")
-
-if df[target].nunique() < 2:
-    raise ValueError("At least two disease classes are required.")
-
-X = df[features]
-y = df[target].astype(str)
-
-print("\nDataset shape:", df.shape)
-print("\nDisease distribution:")
-print(y.value_counts())
-
-
-# --------------------------------------------------
-# TRAIN / TEST SPLIT
-# --------------------------------------------------
-
-X_train, X_test, y_train, y_test = train_test_split(
-    X,
-    y,
-    test_size=0.20,
-    random_state=42,
-    stratify=y,
-)
-
-
-# --------------------------------------------------
-# PREPROCESSING
-# --------------------------------------------------
-
-numeric_features = [
+NUMERIC_FEATURES = [
     "fever",
     "cough",
     "rash",
@@ -129,152 +77,424 @@ numeric_features = [
     "travel_history",
 ]
 
-categorical_features = ["gender"]
-
-numeric_pipeline = Pipeline([
-    ("imputer", SimpleImputer(strategy="median")),
-    ("scaler", StandardScaler()),
-])
-
-categorical_pipeline = Pipeline([
-    ("imputer", SimpleImputer(strategy="most_frequent")),
-    ("encoder", OneHotEncoder(handle_unknown="ignore")),
-])
-
-preprocessor = ColumnTransformer([
-    ("numeric", numeric_pipeline, numeric_features),
-    ("categorical", categorical_pipeline, categorical_features),
-])
+CATEGORICAL_FEATURES = ["gender"]
 
 
-# --------------------------------------------------
-# FOUR CLASSIFICATION MODELS
-# --------------------------------------------------
+# ==================================================
+# LOAD AND VALIDATE DATASET
+# ==================================================
 
-models = {
-    "Logistic Regression": LogisticRegression(
-        max_iter=2000,
-        class_weight="balanced",
+def load_dataset():
+
+    if not DATA_PATH.exists():
+
+        raise FileNotFoundError(
+            f"No uploaded dataset found: {DATA_PATH}\n"
+            "Please upload a CSV dataset through the application first."
+        )
+
+    print("\nLoading uploaded dataset...")
+
+    df = pd.read_csv(DATA_PATH)
+
+    # Remove completely empty rows and columns.
+    df = df.dropna(how="all").dropna(axis=1, how="all")
+
+    if df.empty:
+
+        raise ValueError(
+            "The uploaded dataset contains no records."
+        )
+
+    required_columns = FEATURES + [TARGET]
+
+    missing_columns = [
+        column
+        for column in required_columns
+        if column not in df.columns
+    ]
+
+    if missing_columns:
+
+        raise ValueError(
+            "The uploaded dataset is missing required columns: "
+            + ", ".join(missing_columns)
+        )
+
+    # Use only the columns required by the model.
+    df = df[required_columns].copy()
+
+    # Target cannot contain missing values.
+    if df[TARGET].isna().any():
+
+        raise ValueError(
+            "The disease target column contains missing values."
+        )
+
+    # Convert target labels to strings.
+    df[TARGET] = df[TARGET].astype(str).str.strip()
+
+    if (df[TARGET] == "").any():
+
+        raise ValueError(
+            "The disease target contains empty labels."
+        )
+
+    if df[TARGET].nunique() < 2:
+
+        raise ValueError(
+            "At least two disease classes are required."
+        )
+
+    # Validate numeric features.
+    for column in NUMERIC_FEATURES:
+
+        df[column] = pd.to_numeric(
+            df[column],
+            errors="coerce"
+        )
+
+    # Gender is categorical.
+    df["gender"] = df["gender"].apply(
+        lambda value: (
+            str(value).strip()
+            if pd.notna(value) and str(value).strip()
+            else None
+        )
+    )
+
+    # Reject datasets where a feature is entirely missing.
+    completely_missing = [
+        column
+        for column in FEATURES
+        if df[column].isna().all()
+    ]
+
+    if completely_missing:
+
+        raise ValueError(
+            "These features contain no usable values: "
+            + ", ".join(completely_missing)
+        )
+
+    # Remove duplicate records.
+    df = df.drop_duplicates()
+
+    if df.empty:
+
+        raise ValueError(
+            "No records remain after removing duplicates."
+        )
+
+    print("\nUploaded dataset loaded successfully.")
+
+    print("Dataset shape:", df.shape)
+
+    print("\nDisease distribution:")
+    print(df[TARGET].value_counts())
+
+    return df
+
+
+# ==================================================
+# TRAIN / TEST SPLIT
+# ==================================================
+
+def split_dataset(X, y):
+
+    class_counts = y.value_counts()
+
+    if class_counts.min() < 2:
+
+        raise ValueError(
+            "Each disease class must have at least "
+            "two records for stratified training."
+        )
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        X,
+        y,
+        test_size=0.20,
         random_state=42,
-    ),
+        stratify=y,
+    )
 
-    "Decision Tree": DecisionTreeClassifier(
-        class_weight="balanced",
-        random_state=42,
-    ),
-
-    "Random Forest": RandomForestClassifier(
-        n_estimators=200,
-        class_weight="balanced",
-        random_state=42,
-        n_jobs=-1,
-    ),
-
-    "K-Nearest Neighbors": KNeighborsClassifier(
-        n_neighbors=5,
-    ),
-}
+    return X_train, X_test, y_train, y_test
 
 
-# --------------------------------------------------
-# TRAIN AND EVALUATE
-# --------------------------------------------------
+# ==================================================
+# PREPROCESSING
+# ==================================================
 
-results = []
-trained_models = {}
+def create_preprocessor():
 
-for name, classifier in models.items():
-    print(f"\nTraining {name}...")
-
-    pipeline = Pipeline([
-        ("preprocessor", preprocessor),
-        ("classifier", classifier),
+    numeric_pipeline = Pipeline([
+        ("imputer", SimpleImputer(strategy="median")),
+        ("scaler", StandardScaler()),
     ])
 
-    pipeline.fit(X_train, y_train)
-
-    predictions = pipeline.predict(X_test)
-
-    metrics = {
-        "model": name,
-        "accuracy": accuracy_score(y_test, predictions),
-        "precision_macro": precision_score(
-            y_test, predictions, average="macro",
-            zero_division=0
+    categorical_pipeline = Pipeline([
+        (
+            "imputer",
+            SimpleImputer(strategy="most_frequent")
         ),
-        "recall_macro": recall_score(
-            y_test, predictions, average="macro",
-            zero_division=0
+        (
+            "encoder",
+            OneHotEncoder(handle_unknown="ignore")
         ),
-        "f1_macro": f1_score(
-            y_test, predictions, average="macro",
-            zero_division=0
+    ])
+
+    return ColumnTransformer([
+        (
+            "numeric",
+            numeric_pipeline,
+            NUMERIC_FEATURES
+        ),
+        (
+            "categorical",
+            categorical_pipeline,
+            CATEGORICAL_FEATURES
+        ),
+    ])
+
+
+# ==================================================
+# CLASSIFICATION MODELS
+# ==================================================
+
+def create_models():
+
+    return {
+        "Logistic Regression": LogisticRegression(
+            max_iter=2000,
+            class_weight="balanced",
+            random_state=42,
+        ),
+
+        "Decision Tree": DecisionTreeClassifier(
+            class_weight="balanced",
+            random_state=42,
+        ),
+
+        "Random Forest": RandomForestClassifier(
+            n_estimators=200,
+            class_weight="balanced",
+            random_state=42,
+            n_jobs=-1,
+        ),
+
+        "K-Nearest Neighbors": KNeighborsClassifier(
+            n_neighbors=5,
         ),
     }
 
-    results.append(metrics)
-    trained_models[name] = pipeline
 
-    print("\nMetrics:")
-    print(json.dumps(metrics, indent=2))
+# ==================================================
+# TRAIN AND EVALUATE MODELS
+# ==================================================
 
-    print("\nClassification report:")
-    print(classification_report(
-        y_test,
-        predictions,
-        zero_division=0,
-    ))
+def train_models(X_train, X_test, y_train, y_test):
 
-    print("Confusion matrix:")
-    print(confusion_matrix(
-        y_test,
-        predictions,
-        labels=sorted(y.unique()),
-    ))
+    results = []
+
+    trained_models = {}
+
+    for name, classifier in create_models().items():
+
+        print(f"\nTraining {name}...")
+
+        pipeline = Pipeline([
+            ("preprocessor", create_preprocessor()),
+            ("classifier", classifier),
+        ])
+
+        pipeline.fit(X_train, y_train)
+
+        predictions = pipeline.predict(X_test)
+
+        metrics = {
+            "model": name,
+
+            "accuracy": accuracy_score(
+                y_test,
+                predictions
+            ),
+
+            "precision_macro": precision_score(
+                y_test,
+                predictions,
+                average="macro",
+                zero_division=0
+            ),
+
+            "recall_macro": recall_score(
+                y_test,
+                predictions,
+                average="macro",
+                zero_division=0
+            ),
+
+            "f1_macro": f1_score(
+                y_test,
+                predictions,
+                average="macro",
+                zero_division=0
+            ),
+        }
+
+        results.append(metrics)
+
+        trained_models[name] = pipeline
+
+        print("\nMetrics:")
+        print(json.dumps(metrics, indent=2))
+
+        print("\nClassification report:")
+
+        print(
+            classification_report(
+                y_test,
+                predictions,
+                zero_division=0,
+            )
+        )
+
+        print("\nConfusion matrix:")
+
+        print(
+            confusion_matrix(
+                y_test,
+                predictions,
+                labels=sorted(y_train.unique())
+            )
+        )
+
+    return results, trained_models
 
 
-# --------------------------------------------------
-# SAVE COMPARISON AND BEST MODEL
-# --------------------------------------------------
+# ==================================================
+# SAVE MODEL RESULTS
+# ==================================================
 
-results_df = pd.DataFrame(results)
-results_df = results_df.sort_values(
-    by="f1_macro",
-    ascending=False,
-)
+def save_model_results(
+    results,
+    trained_models,
+    y,
+):
 
-results_path = MODEL_DIR / "model_comparison.csv"
-results_df.to_csv(results_path, index=False)
+    results_df = pd.DataFrame(results)
 
-best_name = results_df.iloc[0]["model"]
-best_model = trained_models[best_name]
+    results_df = results_df.sort_values(
+        by="f1_macro",
+        ascending=False,
+    )
 
-joblib.dump(
-    best_model,
-    MODEL_DIR / "best_model.joblib",
-)
+    # Save model comparison.
+    results_path = MODEL_DIR / "model_comparison.csv"
 
-metadata = {
-    "model_name": best_name,
-    "target": target,
-    "features": features,
-    "classes": sorted(y.unique()),
-    "selection_metric": "macro_f1",
-    "test_size": 0.20,
-    "random_state": 42,
-}
+    results_df.to_csv(
+        results_path,
+        index=False
+    )
 
-with open(
-    MODEL_DIR / "model_metadata.json",
-    "w",
-    encoding="utf-8",
-) as file:
-    json.dump(metadata, file, indent=2)
+    # Select the model with the highest macro F1 score.
+    best_name = results_df.iloc[0]["model"]
 
-print("\nModel comparison:")
-print(results_df.to_string(index=False))
+    best_model = trained_models[best_name]
 
-print(f"\nSelected model: {best_name}")
-print(f"Comparison saved to: {results_path}")
-print(f"Model saved to: {MODEL_DIR / 'best_model.joblib'}")
-print("Training completed.")
+    model_path = MODEL_DIR / "best_model.joblib"
+
+    joblib.dump(
+        best_model,
+        model_path,
+    )
+
+    # Save metadata.
+    metadata = {
+        "model_name": best_name,
+        "target": TARGET,
+        "features": FEATURES,
+        "classes": sorted(y.unique()),
+        "selection_metric": "macro_f1",
+        "test_size": 0.20,
+        "random_state": 42,
+        "training_dataset": DATA_PATH.name,
+        "training_records": int(len(y)),
+    }
+
+    metadata_path = MODEL_DIR / "model_metadata.json"
+
+    with open(
+        metadata_path,
+        "w",
+        encoding="utf-8",
+    ) as file:
+
+        json.dump(
+            metadata,
+            file,
+            indent=2
+        )
+
+    print("\n======================================")
+    print("MODEL TRAINING COMPLETED")
+    print("======================================")
+
+    print("\nModel comparison:")
+    print(results_df.to_string(index=False))
+
+    print(f"\nSelected model: {best_name}")
+
+    print(f"Comparison saved to: {results_path}")
+
+    print(f"Model saved to: {model_path}")
+
+    print(f"Metadata saved to: {metadata_path}")
+
+
+# ==================================================
+# MAIN
+# ==================================================
+
+def main():
+
+    print("\n======================================")
+    print("MOBILE CLINIC - MACHINE LEARNING")
+    print("======================================")
+
+    # 1. Load manually uploaded dataset.
+    df = load_dataset()
+
+    # 2. Separate features and target.
+    X = df[FEATURES]
+
+    y = df[TARGET]
+
+    # 3. Split dataset.
+    X_train, X_test, y_train, y_test = split_dataset(
+        X,
+        y
+    )
+
+    print("\nTraining records:", len(X_train))
+    print("Testing records:", len(X_test))
+
+    # 4. Train and evaluate models.
+    results, trained_models = train_models(
+        X_train,
+        X_test,
+        y_train,
+        y_test
+    )
+
+    # 5. Save the best model.
+    save_model_results(
+        results,
+        trained_models,
+        y
+    )
+
+
+if __name__ == "__main__":
+
+    main()

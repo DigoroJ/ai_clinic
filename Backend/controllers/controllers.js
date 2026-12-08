@@ -12,6 +12,9 @@ const path = require('path');
 // ======================================================
 
 const pool = require('../db/pool');
+const ML_API_URL = (
+    process.env.ML_API_URL || 'http://127.0.0.1:5001'
+).replace(/\/+$/, '');
 
 
 // ======================================================
@@ -944,50 +947,44 @@ const getDashboardStats = async (req, res) => {
 
 
 const getCurrentDatasetEda = async (req, res) => {
-  try {
-    // Call the Python Flask EDA service
-    const response = await fetch(
-      'http://127.0.0.1:5001/dataset/eda/current',
-      {
-        method: 'GET',
-        headers: {
-          Accept: 'application/json'
-        },
-        signal: AbortSignal.timeout(10000)
-      }
-    );
+    try {
+        const response = await fetch(
+            `${ML_API_URL}/dataset/eda/current`,
+            {
+                method: 'GET',
+                headers: {
+                    Accept: 'application/json'
+                },
+                signal: AbortSignal.timeout(15000)
+            }
+        );
 
-    // Read the Python response
-    const result = await response.json();
+        const result = await response.json();
 
-    // Handle errors returned by Python
-    if (!response.ok) {
-      return res.status(response.status).json({
-        success: false,
-        message:
-          result.error || 'Failed to analyse the current dataset.'
-      });
+        if (!response.ok) {
+            return res.status(response.status).json({
+                success: false,
+                message:
+                    result.message ||
+                    result.error ||
+                    'Failed to retrieve dataset analysis.'
+            });
+        }
+
+        return res.status(200).json(result);
+
+    } catch (error) {
+        console.error(
+            'Error retrieving current dataset EDA:',
+            error
+        );
+
+        return res.status(503).json({
+            success: false,
+            message: 'The Python EDA service is unavailable.',
+            error: error.message
+        });
     }
-
-    // Return EDA results to the Angular frontend
-    return res.status(200).json({
-      success: true,
-      data: result
-    });
-
-  } catch (error) {
-    console.error(
-      'Error retrieving current dataset EDA:',
-      error
-    );
-
-    // Handle Python service connection errors and timeouts
-    return res.status(503).json({
-      success: false,
-      message: 'The Python EDA service is unavailable.',
-      error: error.message
-    });
-  }
 };
 
 const getAiAnalytics = async (req, res) => {
@@ -1306,6 +1303,73 @@ const createPatient = async (req, res) => {
   }
 };
 
+// ======================================================
+// DATASET UPLOAD
+// ======================================================
+
+const uploadDataset = async (req, res) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({
+                success: false,
+                message: 'Please select a CSV file.'
+            });
+        }
+
+        const filename = req.file.originalname;
+
+        if (!filename.toLowerCase().endsWith('.csv')) {
+            return res.status(400).json({
+                success: false,
+                message: 'Only CSV files are supported.'
+            });
+        }
+
+        // Forward the uploaded file to the Python Flask API.
+        const formData = new FormData();
+
+        formData.append(
+            'file',
+            new Blob([req.file.buffer], {
+                type: 'text/csv'
+            }),
+            filename
+        );
+
+        const response = await fetch(
+            `${ML_API_URL}/dataset/eda`,
+            {
+                method: 'POST',
+                body: formData,
+                signal: AbortSignal.timeout(60000)
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            return res.status(response.status).json({
+                success: false,
+                message:
+                    result.message ||
+                    result.error ||
+                    'Dataset upload failed.'
+            });
+        }
+
+        return res.status(200).json(result);
+
+    } catch (error) {
+        console.error('Dataset upload error:', error);
+
+        return res.status(503).json({
+            success: false,
+            message: 'Unable to communicate with the Python ML service.',
+            error: error.message
+        });
+    }
+};
+
 
 
 // ======================================================
@@ -1363,6 +1427,7 @@ module.exports = {
     getAiAnalytics,
     predictDisease,
     getRecentAiTriageCases,
-    createPatient
+    createPatient,
+    uploadDataset 
 
 };

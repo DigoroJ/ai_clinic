@@ -2,6 +2,11 @@ const { Router } = require('express');
 
 const controller = require('../controllers/controllers');
 const clinical = require('../controllers/clinical.controller');
+const express = require('express');
+const multer = require('multer');
+
+const {uploadDataset} = require('../controllers/controllers');
+
 
 const {
     authenticate,
@@ -201,6 +206,21 @@ router.get('/ai/analytics', authorize('admin', 'doctor'), controller.getAiAnalyt
 router.post('/ai/triage/predict', forcePatientSelf, controller.predictDisease);
 
 router.get('/ai/triage/cases', staffOnly, controller.getRecentAiTriageCases);
+
+
+const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: {
+        fileSize: 20 * 1024 * 1024
+    }
+});
+
+router.post(
+    '/dataset/upload',
+    upload.single('dataset'),
+    uploadDataset
+);
+
 
 
 module.exports = router;

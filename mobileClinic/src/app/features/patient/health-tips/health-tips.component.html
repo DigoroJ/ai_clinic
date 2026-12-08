@@ -1,0 +1,226 @@
+
+<div class="patient-page">
+  <main class="patient-content">
+
+    <!-- Back button -->
+    <button type="button" class="back-button" (click)="goBack()">
+      <span class="material-icons">arrow_back</span>
+      Back
+    </button>
+
+    <!-- Page heading -->
+    <h1>Health tips</h1>
+    
+
+    <p class="muted">
+      Practical health advice to help you maintain a healthy lifestyle.
+    </p>
+
+    <!-- Debug information: remove after confirming rendering -->
+    <div class="health-debug" *ngIf="false">
+      Total tips: {{ healthTips.length }}
+      Filtered tips: {{ filteredTips.length }}
+    </div>
+
+    <!-- Featured health tip -->
+    <section
+      class="health-featured"
+      *ngIf="healthTips && healthTips.length > 0">
+
+      <div class="featured-label">
+        <span class="material-icons">lightbulb</span>
+        Featured health tip
+      </div>
+
+      <div class="featured-content">
+        <div class="featured-text">
+
+          <span class="health-category-label">
+            {{ healthTips[0].category }}
+          </span>
+
+          <h2>{{ healthTips[0].title }}</h2>
+
+          <p>{{ healthTips[0].description }}</p>
+
+          <span class="health-read-time">
+            <span class="material-icons">schedule</span>
+            {{ healthTips[0].readTime }}
+          </span>
+
+        </div>
+
+        <div class="featured-icon">
+          <span class="material-icons">
+            {{ healthTips[0].icon }}
+          </span>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- No featured tips -->
+    <section
+      class="empty-state"
+      *ngIf="!healthTips || healthTips.length === 0">
+
+      <div class="empty-state-icon">
+        <span class="material-icons">health_and_safety</span>
+      </div>
+
+      <h2>No health tips available</h2>
+
+      <p>
+        Health tips will appear here when they become available.
+        Please check again later.
+      </p>
+
+    </section>
+
+    <!-- Category filters -->
+    <section class="health-category-section">
+
+      <h2>Explore by category</h2>
+
+      <div class="health-category-filters">
+
+        <button
+          type="button"
+          *ngFor="let category of categories"
+          class="health-filter-button"
+          [class.selected]="selectedCategory === category"
+          (click)="selectCategory(category)">
+
+          {{ category }}
+
+        </button>
+
+      </div>
+
+    </section>
+
+    <!-- Health tips list -->
+    <section class="health-tips-section">
+
+      <div class="health-section-heading">
+
+        <h2>
+          {{ selectedCategory === 'All'
+              ? 'All health tips'
+              : selectedCategory }}
+        </h2>
+
+        <span class="muted">
+          {{ filteredTips.length }}
+          {{ filteredTips.length === 1 ? 'tip' : 'tips' }}
+        </span>
+
+      </div>
+
+      <!-- Health tip cards -->
+      <ng-container *ngIf="filteredTips.length > 0">
+
+        <article
+          class="record-card health-tip-card"
+          *ngFor="let tip of filteredTips; let i = index">
+
+          <!-- Card heading -->
+          <div class="health-tip-header">
+
+            <div class="health-tip-icon">
+              <span class="material-icons">
+                {{ tip.icon }}
+              </span>
+            </div>
+
+            <div class="health-tip-title">
+
+              <span class="health-category-label">
+                {{ tip.category }}
+              </span>
+
+              <h3>{{ tip.title }}</h3>
+
+            </div>
+
+          </div>
+
+          <!-- Description -->
+          <p class="health-tip-description">
+            {{ tip.description }}
+          </p>
+
+          <!-- Health tip recommendations -->
+          <div
+            class="health-tip-points"
+            *ngIf="tip.points && tip.points.length > 0">
+
+            <div
+              class="health-tip-point"
+              *ngFor="let point of tip.points">
+
+              <span class="material-icons">check_circle</span>
+
+              <span>{{ point }}</span>
+
+            </div>
+
+          </div>
+
+          <!-- Read time -->
+          <div class="health-tip-footer">
+
+            <span class="material-icons">schedule</span>
+
+            <span>{{ tip.readTime }}</span>
+
+          </div>
+
+        </article>
+
+      </ng-container>
+
+      <!-- Empty state for selected category -->
+      <section
+        class="empty-state"
+        *ngIf="filteredTips.length === 0">
+
+        <div class="empty-state-icon">
+          <span class="material-icons">search_off</span>
+        </div>
+
+        <h2>No tips in this category</h2>
+
+        <p>
+          There are currently no health tips available under
+          {{ selectedCategory }}.
+        </p>
+
+        <button
+          type="button"
+          class="primary-button"
+          (click)="selectCategory('All')">
+
+          View all health tips
+
+        </button>
+
+      </section>
+
+    </section>
+
+    <!-- Health disclaimer -->
+    <div class="health-disclaimer">
+
+      <span class="material-icons">info_outline</span>
+
+      <p>
+        These tips provide general health information and are not a
+        substitute for professional medical advice, diagnosis or treatment.
+        Consult a healthcare professional about your individual health needs.
+      </p>
+
+    </div>
+
+  </main>
+</div>

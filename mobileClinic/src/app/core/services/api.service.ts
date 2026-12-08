@@ -206,4 +206,11 @@ createPatient(patient: {
   );
 }
 
+uploadDataset(formData: FormData) {
+  return this.http.post(
+    `${this.apiUrl}/dataset/upload`,
+    formData
+  );
+}
+
 }

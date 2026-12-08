@@ -35,6 +35,9 @@ import { NursesComponent } from './features/nurses/nurses/nurses.component';
 import { ReportsComponent } from './features/report/reports/reports.component';
 import { SettingsComponent } from './features/settings/settings/settings.component';
 import { MedicalRecordsComponent } from './features/records/medical-records/medical-records.component';
+import { PrescriptionsComponent } from './features/patient/prescription/prescription.component';
+import { HealthTipsComponent } from './features/patient/health-tips/health-tips.component';
+import { MessagesComponent } from './features/patient/messages/messages.component';
 
 @NgModule({
   declarations: [
@@ -57,7 +60,10 @@ import { MedicalRecordsComponent } from './features/records/medical-records/medi
     SettingsComponent,
     PatientAppointmentsComponent,
     PatientRecordsComponent,
-    SymptomResultComponent
+    SymptomResultComponent,
+    PrescriptionsComponent,
+    HealthTipsComponent,
+    MessagesComponent
   ],
 
   imports: [

@@ -30,6 +30,9 @@ import { LoginComponent } from './features/auth/login/login.component';
 import { RegisterComponent } from './features/auth/register/register.component';
 import { AuthGuard } from './core/guards/auth.guard';
 import { RoleGuard } from './core/guards/role.guard';
+import { PrescriptionsComponent } from './features/patient/prescription/prescription.component';
+import { HealthTipsComponent } from './features/patient/health-tips/health-tips.component';
+import { MessagesComponent } from './features/patient/messages/messages.component';
 
 
 
@@ -204,7 +207,20 @@ const routes: Routes = [
       {
         path: 'symptom-result',
         component: SymptomResultComponent
+      },
+      {
+        path: 'prescription',
+        component: PrescriptionsComponent 
+      },
+      {
+        path: 'health-tips',
+        component: HealthTipsComponent
+      },
+      {
+        path: 'messages',
+        component: MessagesComponent
       }
+      
     ]
   },
 

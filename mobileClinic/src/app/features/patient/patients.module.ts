@@ -6,6 +6,7 @@ import { PatientRegistrationComponent } from './patient-registration/patient-reg
 import { PatientDetailsComponent } from './patient-details/patient-details.component';
 import { PatientHistoryComponent } from './patient-history/patient-history.component';
 import { AppointmentProgressComponent } from './appointment-progress/appointment-progress.component';
+import { MessagesComponent } from './messages/messages.component';
 
 
 
@@ -15,7 +16,8 @@ import { AppointmentProgressComponent } from './appointment-progress/appointment
     PatientRegistrationComponent,
     PatientDetailsComponent,
     PatientHistoryComponent,
-    AppointmentProgressComponent
+    AppointmentProgressComponent,
+    MessagesComponent
   ],
   imports: [
     CommonModule,

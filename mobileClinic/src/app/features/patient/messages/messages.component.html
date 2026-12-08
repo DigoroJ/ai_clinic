@@ -1,0 +1,252 @@
+
+<div class="patient-page">
+  <main class="patient-content messages-page">
+
+    <!-- Page Header -->
+    <div class="page-header">
+      <button
+        type="button"
+        class="back-button"
+        (click)="goBack()">
+        <span class="material-icons">arrow_back</span>
+        Back
+      </button>
+
+      <div class="page-heading">
+        <div>
+          <h1>Messages</h1>
+          <p class="muted">
+            Communicate with your healthcare team.
+          </p>
+        </div>
+
+        <span class="material-icons messages-icon">forum</span>
+      </div>
+    </div>
+
+    <!-- Error Message -->
+    <div class="message error-message" *ngIf="error">
+      {{ error }}
+    </div>
+
+    <!-- Loading -->
+    <div class="loading-state" *ngIf="loading">
+      <span class="material-icons">hourglass_empty</span>
+      <p>Loading your messages...</p>
+    </div>
+
+    <!-- Messages Layout -->
+    <div class="messages-layout" *ngIf="!loading">
+
+      <!-- Conversation List -->
+      <section class="conversation-panel">
+
+        <div class="panel-heading">
+          <div>
+            <h2>Conversations</h2>
+            <p class="muted">
+              {{ conversations.length }} conversations
+            </p>
+          </div>
+
+          <span class="material-icons">chat</span>
+        </div>
+
+        <div
+          class="conversation-list"
+          *ngIf="conversations.length > 0">
+
+          <button
+            type="button"
+            class="conversation-item"
+            *ngFor="let conversation of conversations"
+            [class.active]="selectedConversation?.id === conversation.id"
+            (click)="openConversation(conversation)">
+
+            <div class="conversation-avatar">
+              <span class="material-icons">
+                {{ conversation.avatar }}
+              </span>
+            </div>
+
+            <div class="conversation-details">
+
+              <div class="conversation-top">
+                <strong>{{ conversation.name }}</strong>
+
+                <span class="conversation-date">
+                  {{ formatDate(conversation.lastMessageAt) }}
+                </span>
+              </div>
+
+              <span class="conversation-role">
+                {{ conversation.role }}
+              </span>
+
+              <div class="conversation-bottom">
+                <p>{{ conversation.lastMessage }}</p>
+
+                <span
+                  class="unread-badge"
+                  *ngIf="conversation.unreadCount > 0">
+                  {{ conversation.unreadCount }}
+                </span>
+              </div>
+
+            </div>
+          </button>
+
+        </div>
+
+        <!-- Empty Conversations -->
+        <div
+          class="empty-state"
+          *ngIf="conversations.length === 0">
+
+          <span class="material-icons">chat_bubble_outline</span>
+          <h3>No conversations yet</h3>
+          <p>You don't have any messages at the moment.</p>
+
+        </div>
+
+      </section>
+
+      <!-- Chat Panel -->
+      <section class="chat-panel">
+
+        <!-- Selected Conversation -->
+        <ng-container *ngIf="selectedConversation as conversation">
+
+          <!-- Chat Header -->
+          <div class="chat-header">
+
+            <div class="chat-contact">
+
+              <div class="conversation-avatar">
+                <span class="material-icons">
+                  {{ conversation.avatar }}
+                </span>
+              </div>
+
+              <div class="chat-contact-details">
+                <strong>{{ conversation.name }}</strong>
+                <span>{{ conversation.role }}</span>
+              </div>
+
+            </div>
+
+            <span class="material-icons chat-header-icon">
+              more_vert
+            </span>
+
+          </div>
+
+          <!-- Chat Messages -->
+          <div class="chat-messages">
+
+            <div
+              class="chat-date-divider"
+              *ngIf="conversation.messages.length > 0">
+              <span>Conversation</span>
+            </div>
+
+            <div
+              class="chat-message"
+              *ngFor="let message of conversation.messages"
+              [class.patient-message]="message.sender === 'patient'"
+              [class.clinic-message]="message.sender === 'clinic'">
+
+              <div class="message-bubble">
+
+                <p>{{ message.content }}</p>
+
+                <div class="message-meta">
+                  <span>
+                    {{ formatTime(message.sentAt) }}
+                  </span>
+
+                  <span
+                    class="material-icons read-icon"
+                    *ngIf="message.sender === 'patient'">
+                    {{ message.read ? 'done_all' : 'done' }}
+                  </span>
+                </div>
+
+              </div>
+
+            </div>
+
+            <!-- Empty Messages -->
+            <div
+              class="empty-state"
+              *ngIf="conversation.messages.length === 0">
+
+              <span class="material-icons">forum</span>
+              <h3>No messages yet</h3>
+              <p>Start the conversation by sending a message.</p>
+
+            </div>
+
+          </div>
+
+          <!-- Message Composer -->
+          <form
+            class="message-composer"
+            (ngSubmit)="sendMessage()">
+
+            <input
+              type="text"
+              name="newMessage"
+              [(ngModel)]="newMessage"
+              placeholder="Write a message..."
+              autocomplete="off"
+              maxlength="1000"
+            />
+
+            <button
+              type="submit"
+              class="send-button"
+              [disabled]="!newMessage.trim()">
+
+              <span class="material-icons">send</span>
+              <span>Send</span>
+
+            </button>
+
+          </form>
+
+        </ng-container>
+
+        <!-- No Conversation Selected -->
+        <div
+          class="chat-placeholder"
+          *ngIf="!selectedConversation">
+
+          <span class="material-icons">mark_chat_unread</span>
+
+          <h3>Select a conversation</h3>
+
+          <p>
+            Choose a conversation from the list to view your messages.
+          </p>
+
+        </div>
+
+      </section>
+
+    </div>
+
+    <!-- Medical Disclaimer -->
+    <div class="messages-disclaimer">
+      <span class="material-icons">info</span>
+
+      <p>
+        Messages are intended for general communication with your
+        healthcare team. This service is not monitored continuously.
+        For medical emergencies, contact emergency services or visit
+        your nearest healthcare facility.
+      </p>
+    </div>
+
+  </main>
+</div>

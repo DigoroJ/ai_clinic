@@ -1,3 +1,4 @@
+
 <div class="patient-page">
   <main class="patient-content">
 
@@ -7,28 +8,66 @@
     </button>
 
     <h1>My records</h1>
-    <p class="muted">Notes from your visits with the clinic's doctors.</p>
-
-    <div class="message error" *ngIf="error" role="alert">{{ error }}</div>
-
-    <p class="muted" *ngIf="loading">Loading...</p>
-
-    <p class="muted" *ngIf="!loading && !error && records.length === 0">
-      You have no medical records yet.
+    <p class="muted">
+      Notes from your visits with the clinic's doctors.
     </p>
 
-    <article class="record-card" *ngFor="let r of records">
+    <!-- Error state -->
+    <div class="message error" *ngIf="error" role="alert">
+      {{ error }}
+    </div>
 
-      <h3>{{ r.diagnosis }}</h3>
+    <!-- Loading state -->
+    <div class="loading-state" *ngIf="loading">
+      <span class="material-icons">sync</span>
+      <p>Loading your medical records...</p>
+    </div>
 
-      <span class="muted">
-        {{ dayLabel(r.visit_date) }} · {{ r.doctor }}
+    <!-- Empty state -->
+    <section
+      class="empty-state"
+      *ngIf="!loading && !error && records.length === 0">
+
+      <div class="empty-state-icon">
+        <span class="material-icons">folder_open</span>
+      </div>
+
+      <h2>No medical records yet</h2>
+
+      <p>
+        Your medical records will appear here after your
+        consultations with the clinic's doctors.
+      </p>
+
+      <span class="empty-state-hint">
+        <span class="material-icons">info_outline</span>
+        Your visit history and treatment notes will be saved here.
       </span>
 
-      <p *ngIf="r.treatment"><strong>Treatment:</strong> {{ r.treatment }}</p>
-      <p *ngIf="r.notes"><strong>Notes:</strong> {{ r.notes }}</p>
+    </section>
 
-    </article>
+    <!-- Records -->
+    <section *ngIf="!loading && records.length > 0">
+
+      <article class="record-card" *ngFor="let r of records">
+
+        <h3>{{ r.diagnosis }}</h3>
+
+        <span class="muted">
+          {{ dayLabel(r.visit_date) }} · {{ r.doctor }}
+        </span>
+
+        <p *ngIf="r.treatment">
+          <strong>Treatment:</strong> {{ r.treatment }}
+        </p>
+
+        <p *ngIf="r.notes">
+          <strong>Notes:</strong> {{ r.notes }}
+        </p>
+
+      </article>
+
+    </section>
 
   </main>
 </div>

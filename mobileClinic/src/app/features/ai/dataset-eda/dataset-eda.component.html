@@ -8,15 +8,54 @@
       <p>Healthcare dataset exploration and data preparation.</p>
     </div>
 
-    <button class="primary-button" type="button" disabled>
-      <span class="material-icons">upload_file</span>
-      Upload Dataset
-    </button>
+    <div class="upload-action">
+      <input
+        #datasetFileInput
+        type="file"
+        accept=".csv,text/csv"
+        hidden
+        (change)="onDatasetSelected($event)"
+      />
+
+      <button
+        class="primary-button"
+        type="button"
+        [disabled]="uploading || loading"
+        (click)="datasetFileInput.click()">
+
+        <span class="material-icons">
+          {{ uploading ? 'hourglass_empty' : 'upload_file' }}
+        </span>
+
+        {{ uploading ? 'Uploading...' : 'Upload Dataset' }}
+      </button>
+    </div>
   </div>
+
+  <!-- Upload Message -->
+  <div class="upload-message" *ngIf="uploadMessage">
+    <span class="material-icons">check_circle</span>
+    {{ uploadMessage }}
+  </div>
+
+  <!-- Upload Error -->
+  <div class="upload-error" *ngIf="uploadError">
+    <span class="material-icons">error_outline</span>
+    {{ uploadError }}
+  </div>
+
+  <!-- Upload Progress -->
+  <app-empty-state
+    *ngIf="uploading"
+    variant="loading"
+    icon="cloud_upload"
+    title="Uploading dataset"
+    message="Please wait while your dataset is uploaded and processed.">
+  </app-empty-state>
 
   <!-- Loading State -->
   <app-empty-state
-    *ngIf="loading"
+    *ngIf="loading && !uploading"
     variant="loading"
     icon="hourglass_empty"
     title="Loading dataset analysis"
@@ -25,7 +64,7 @@
 
   <!-- Error State -->
   <app-empty-state
-    *ngIf="!loading && errorMessage"
+    *ngIf="!loading && !uploading && errorMessage"
     variant="error"
     icon="error_outline"
     title="Unable to load dataset"
@@ -34,20 +73,29 @@
     (action)="loadDatasetEda()">
   </app-empty-state>
 
-  <!-- Empty State -->
+  <!-- Initial Empty State -->
   <app-empty-state
-    *ngIf="!loading && !errorMessage && edaResult && columns.length === 0"
+    *ngIf="!loading && !uploading && !errorMessage && !edaResult"
+    variant="empty"
+    icon="dataset"
+    title="No dataset uploaded"
+    message="Upload a CSV healthcare dataset from your computer to begin exploring and analysing your data.">
+  </app-empty-state>
+
+  <!-- Empty Dataset State -->
+  <app-empty-state
+    *ngIf="!loading && !uploading && !errorMessage && edaResult && columns.length === 0"
     variant="empty"
     icon="dataset"
     title="No dataset columns found"
-    message="The current dataset does not contain any columns to display."
+    message="The uploaded dataset does not contain any columns to display."
     actionLabel="Refresh"
     (action)="loadDatasetEda()">
   </app-empty-state>
 
   <!-- Dataset Content -->
   <ng-container
-    *ngIf="!loading && !errorMessage && edaResult && columns.length > 0">
+    *ngIf="!loading && !uploading && !errorMessage && edaResult && columns.length > 0">
 
     <!-- Active Dataset -->
     <div class="dataset-banner">

@@ -1,0 +1,269 @@
+
+<div class="patient-page">
+  <main class="patient-content">
+
+    <!-- Back navigation -->
+    <button type="button" class="back-button" (click)="goBack()">
+      <span class="material-icons">arrow_back</span>
+      Back
+    </button>
+
+    <!-- Page heading -->
+    <h1>My prescriptions</h1>
+
+    <p class="muted">
+      View your prescribed medication and instructions from the clinic.
+    </p>
+
+    <!-- Error message -->
+    <div class="message error" *ngIf="error" role="alert">
+      {{ error }}
+    </div>
+
+    <!-- Loading state -->
+    <div
+      *ngIf="loading"
+      style="
+        min-height: 180px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: #6b7280;
+      ">
+
+      <span class="material-icons">sync</span>
+      <p>Loading your prescriptions...</p>
+
+    </div>
+
+    <!-- Empty state -->
+    
+<section style="
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  margin-top: 28px;
+  padding: 45px 24px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+">
+
+  <div style="
+    width: 76px;
+    height: 76px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #e8f0fd;
+    color: #2864dc;
+  ">
+    <span class="material-icons" style="font-size: 38px;">
+      medication
+    </span>
+  </div>
+
+  <h2 style="margin: 20px 0 8px; color: #151b2b;">
+    No prescriptions available
+  </h2>
+
+  <p style="
+    max-width: 400px;
+    color: #6b7280;
+    font-size: 14px;
+    line-height: 1.7;
+  ">
+    You don't have any prescriptions at the moment.
+    Once a doctor issues medication following your consultation,
+    your prescriptions will appear here.
+  </p>
+
+  <div style="
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    max-width: 420px;
+    margin-top: 20px;
+    padding: 12px;
+    background: #f8f9fa;
+    border-radius: 10px;
+    color: #6b7280;
+    font-size: 12px;
+    text-align: left;
+  ">
+    <span class="material-icons" style="color: #2864dc;">
+      info_outline
+    </span>
+
+    <span>
+      Your prescribed medication, dosage and usage instructions
+      will be available here.
+    </span>
+  </div>
+
+</section>
+
+
+    <!-- Prescriptions available -->
+    <section
+      *ngIf="!loading && !error && prescriptions.length > 0"
+      style="margin-top: 24px;">
+
+      <!-- Prescription count -->
+      <div style="margin-bottom: 12px;">
+        <span class="muted">
+          {{ prescriptions.length }}
+          {{ prescriptions.length === 1 ? 'prescription' : 'prescriptions' }}
+        </span>
+      </div>
+
+      <!-- Individual prescription -->
+      <article
+        class="record-card"
+        *ngFor="let prescription of prescriptions">
+
+        <!-- Prescription header -->
+        <div style="
+          display: flex;
+          align-items: flex-start;
+          justify-content: space-between;
+          gap: 12px;
+        ">
+
+          <div style="
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+          ">
+
+            <div style="
+              width: 42px;
+              min-width: 42px;
+              height: 42px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              border-radius: 12px;
+              background: #e8f0fd;
+              color: #2864dc;
+            ">
+              <span class="material-icons">medication</span>
+            </div>
+
+            <div>
+              <h3 style="margin: 0 0 4px; font-size: 16px;">
+                {{ prescription.medication_name }}
+              </h3>
+
+              <span class="muted">
+                Prescribed by {{ prescription.doctor }}
+              </span>
+            </div>
+
+          </div>
+
+          <!-- Status -->
+          <span
+            class="chip"
+            [class.confirmed]="prescription.status === 'Active'"
+            [class.completed]="prescription.status === 'Completed'"
+            [class.cancelled]="prescription.status === 'Expired'">
+
+            {{ prescription.status }}
+
+          </span>
+
+        </div>
+
+        <!-- Medication details -->
+        <div style="
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 16px;
+          margin-top: 20px;
+          padding: 16px 0;
+          border-top: 1px solid #edf0f4;
+          border-bottom: 1px solid #edf0f4;
+        ">
+
+          <div>
+            <span class="muted">Dosage</span>
+            <strong style="display: block; margin-top: 4px;">
+              {{ prescription.dosage }}
+            </strong>
+          </div>
+
+          <div>
+            <span class="muted">Frequency</span>
+            <strong style="display: block; margin-top: 4px;">
+              {{ prescription.frequency }}
+            </strong>
+          </div>
+
+          <div>
+            <span class="muted">Duration</span>
+            <strong style="display: block; margin-top: 4px;">
+              {{ prescription.duration }}
+            </strong>
+          </div>
+
+          <div>
+            <span class="muted">Date prescribed</span>
+            <strong style="display: block; margin-top: 4px;">
+              {{ dayLabel(prescription.prescribed_date) }}
+            </strong>
+          </div>
+
+        </div>
+
+        <!-- Instructions -->
+        <div *ngIf="prescription.instructions" style="margin-top: 16px;">
+
+          <strong style="font-size: 13px;">
+            Instructions
+          </strong>
+
+          <p style="
+            margin: 5px 0 0;
+            color: #6b7280;
+            font-size: 13px;
+            line-height: 1.6;
+          ">
+            {{ prescription.instructions }}
+          </p>
+
+        </div>
+
+        <!-- Expiry date -->
+        <div
+          *ngIf="prescription.expiry_date"
+          style="
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 16px;
+            color: #6b7280;
+            font-size: 12px;
+          ">
+
+          <span class="material-icons" style="font-size: 16px;">
+            event
+          </span>
+
+          <span>
+            Valid until {{ dayLabel(prescription.expiry_date) }}
+          </span>
+
+        </div>
+
+      </article>
+
+    </section>
+
+  </main>
+</div>
